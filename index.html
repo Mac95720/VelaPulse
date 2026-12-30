@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070b14" />
+  <title>VelaPulse — Motor Multiestrategia</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css?v=2.0.1" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="conn-dot"></span>
+      <span class="brand-name">VelaPulse</span>
+      <span class="ver-pill" id="ver-badge">v2.0.1</span>
+    </div>
+    <div class="conn-text" id="conn-text">Desconectado</div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Secciones de VelaPulse">
+    <button class="tab active" type="button" data-tab="terminal">Terminal</button>
+    <button class="tab" type="button" data-tab="scanner">Radar</button>
+    <button class="tab" type="button" data-tab="stats">Estadísticas</button>
+    <button class="tab" type="button" data-tab="settings">API &amp; PWA</button>
+  </nav>
+
+  <main class="wrap">
+    <!-- TAB 1: TERMINAL PRINCIPAL -->
+    <section class="panel active" id="tab-terminal">
+      <div class="card hero">
+        <div class="selectors">
+          <div class="ctrl">
+            <label for="symbol-select">Activo</label>
+            <select id="symbol-select"></select>
+          </div>
+          <div class="ctrl">
+            <label for="tf-select">Temporalidad</label>
+            <select id="tf-select">
+              <option value="1min">1m</option>
+              <option value="2min">2m</option>
+              <option value="5min">5m</option>
+              <option value="15min">15m</option>
+              <option value="30min">30m</option>
+              <option value="1h">1h</option>
+              <option value="4h">4h</option>
+              <option value="1day">1D</option>
+              <option value="1week">1W</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="badges">
+          <span class="badge" id="badge-market">Forex</span>
+          <span class="badge" id="badge-status">Verificando...</span>
+          <span class="badge" id="badge-otc">Sin info confirmada</span>
+          <span class="badge muted" id="badge-next">Próx.: --</span>
+        </div>
+
+        <div class="actions">
+          <button id="btn-analyze" type="button" class="btn primary">ANALIZAR</button>
+          <button id="btn-auto" type="button" class="btn ghost" aria-pressed="false">AUTO: OFF</button>
+        </div>
+
+        <div class="forecast-grid">
+          <div class="signal-card wait" id="signal-card">
+            <span class="kicker">SIGUIENTE VELA</span>
+            <div class="signal-main" id="signal-main">ESPERAR</div>
+            <div class="signal-sub" id="signal-sub">Pulsa ANALIZAR o AUTO</div>
+          </div>
+          <div class="timer-card">
+            <span class="kicker">CIERRE DE VELA</span>
+            <div class="timer-main" id="timer-main">--:--</div>
+            <div class="bar"><div class="bar-fill" id="timer-bar"></div></div>
+            <div class="timer-sub" id="timer-sub">0% transcurrido</div>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <canvas id="chart-canvas" height="175"></canvas>
+          <div class="chart-meta">
+            <span id="last-update">Última act.: --:--:--</span>
+            <span>Fuente: Twelve Data</span>
+          </div>
+        </div>
+
+        <div class="alert hidden" id="error-box" role="alert"></div>
+      </div>
+
+      <div class="card">
+        <h2>Sincronización y Modo</h2>
+        <div class="selectors">
+          <div class="ctrl">
+            <label for="mode-select">Modo del motor</label>
+            <select id="mode-select">
+              <option value="combinado" selected>Combinado (Recomendado)</option>
+              <option value="conservador">Conservador (Solo cerradas)</option>
+              <option value="anticipado">Anticipado (Peso vela actual)</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label for="latency-select">Latencia de análisis</label>
+            <select id="latency-select">
+              <option value="0">0 segundos</option>
+              <option value="1500" selected>1.5 segundos</option>
+              <option value="2000">2 segundos</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint">Espera al cierre real de la vela antes de congelar la predicción y evaluarla contra el cierre de la siguiente.</p>
+      </div>
+
+      <div class="card">
+        <h2>Explicabilidad del Motor</h2>
+        <div id="explain-box" class="explain-box">
+          <div class="empty">Sin predicción congelada para este par y temporalidad.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RADAR DE OPORTUNIDADES -->
+    <section class="panel" id="tab-scanner">
+      <div class="card">
+        <div class="row-between">
+          <h2>Radar de Oportunidades</h2>
+          <span class="badge" id="scan-timer">Refresco: 60s</span>
+        </div>
+        <p class="hint">Evalúa condiciones técnicas y calidad de datos (no representa probabilidad matemática de acierto).</p>
+        <div class="search-row">
+          <input type="text" id="symbol-search" placeholder="Buscar acción o símbolo (ej. AAPL, MSFT, XAU/USD)" />
+          <button id="btn-scan" type="button" class="btn secondary sm">Escanear</button>
+        </div>
+        <div id="scan-list" class="list">
+          <div class="empty">Conecta tu API Key de Twelve Data en la pestaña API &amp; PWA.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ESTADÍSTICAS AISLADAS -->
+    <section class="panel" id="tab-stats">
+      <div class="card">
+        <div class="row-between">
+          <h2>Estadísticas Reales</h2>
+          <span class="badge" id="stats-pair">EUR/USD • 1m</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><strong class="win" id="kpi-wins">0</strong><span>Aciertos</span></div>
+          <div class="kpi"><strong class="loss" id="kpi-losses">0</strong><span>Fallos</span></div>
+          <div class="kpi"><strong class="warn" id="kpi-dojis">0</strong><span>Dojis</span></div>
+          <div class="kpi"><strong id="kpi-wr">--%</strong><span>Efectividad*</span></div>
+        </div>
+        <div class="stats-meta">
+          <span>ESPERAR: <strong id="kpi-waits">0</strong></span>
+          <span>Racha: <strong id="kpi-streak">0</strong></span>
+          <label>Ventana:
+            <select id="stats-window" class="mini-select">
+              <option value="all">Todo</option>
+              <option value="10">Últ. 10</option>
+              <option value="50">Últ. 50</option>
+              <option value="100">Últ. 100</option>
+              <option value="500">Últ. 500</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint">*Efectividad = Aciertos / (Aciertos + Fallos). Dojis y ESPERAR se excluyen.</p>
+        <h3>Historial Cronológico</h3>
+        <div id="history-list" class="list scroll">
+          <div class="empty">Sin predicciones evaluadas aún.</div>
+        </div>
+        <div class="row-gap">
+          <button id="btn-reset-stats" type="button" class="btn danger sm">Resetear estadísticas</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: API & PWA -->
+    <section class="panel" id="tab-settings">
+      <div class="card">
+        <h2>Conexión Twelve Data</h2>
+        <div class="warn-box">
+          <strong>Seguridad:</strong> En GitHub Pages, la clave se almacena en el navegador (<code>localStorage</code> + respaldo en memoria). Nunca la hardcodees en el repositorio.
+        </div>
+        <div class="api-bar">
+          <input type="text" id="api-input" placeholder="Pega tu API Key de Twelve Data" autocomplete="off" spellcheck="false" autocapitalize="off" />
+          <button id="btn-api-toggle" type="button" class="btn secondary sm">Ver API</button>
+          <button id="btn-api-save" type="button" class="btn primary sm">Guardar</button>
+        </div>
+        <div class="row-gap">
+          <button id="btn-api-test" type="button" class="btn secondary sm">Probar conexión</button>
+          <button id="btn-api-delete" type="button" class="btn danger sm">Borrar API Key</button>
+        </div>
+        <p class="hint" id="api-status">Estado: Sin verificar.</p>
+        <p class="hint" id="api-saved-preview">Clave guardada: (ninguna)</p>
+      </div>
+
+      <div class="card">
+        <h2>Gestión PWA y Actualización</h2>
+        <div class="row-gap">
+          <button id="btn-install" type="button" class="btn primary sm" hidden>Instalar App</button>
+          <button id="btn-check-ver" type="button" class="btn secondary sm">Verificar versión</button>
+          <button id="btn-force-update" type="button" class="btn secondary sm">Forzar actualización</button>
+        </div>
+        <p class="hint" id="pwa-status">Página v2.0.1. Forzar actualización purga cachés y recarga sin borrar estadísticas ni API Key.</p>
+        <details class="details">
+          <summary>¿Cómo desinstalar VelaPulse?</summary>
+          <p class="hint">
+            <strong>Android (Chrome):</strong> Mantén pulsado el ícono → <em>Información de la app</em> → <em>Desinstalar</em>.<br />
+            <strong>PC (Chrome/Edge):</strong> Abre la app → menú <strong>⋮</strong> → <em>Desinstalar VelaPulse</em>.
+          </p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js?v=2.0.1"></script>
+</body>
+</html>
